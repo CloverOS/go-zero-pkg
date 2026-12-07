@@ -4,9 +4,10 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"time"
+
 	"github.com/go-redis/redis/v8"
 	"github.com/matoous/go-nanoid/v2"
-	"time"
 )
 
 type Token[T any] struct {
@@ -49,8 +50,10 @@ func (t *Token[T]) UpdateTokenWithoutRefreshExpireTime(key string, data interfac
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	_, err = t.db.Set(ctx, Prefix+key, marshal, redis.KeepTTL).Result()
-	return err
+	return t.db.SetArgs(ctx, Prefix+key, marshal, redis.SetArgs{
+		Mode:    "XX",
+		KeepTTL: true,
+	}).Err()
 }
 
 func (t *Token[T]) DeleteToken(key ...string) error {
